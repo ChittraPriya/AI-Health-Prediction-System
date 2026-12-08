@@ -1,0 +1,6 @@
+{
+  "name": "CliniPulse AI",
+  "description": "AI Health Prediction Dashboard for patient clinical assessments, real-time risk stratification, and AI health remarks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
