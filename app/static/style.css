@@ -1,0 +1,18 @@
+body {
+  background-color: #f5f7fb;
+}
+
+.remarks-col {
+  min-width: 280px;
+  max-width: 420px;
+}
+
+.remarks-source {
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.table td,
+.table th {
+  vertical-align: top;
+}

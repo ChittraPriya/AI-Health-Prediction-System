@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Patient Records{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
+  <h1 class="h3 mb-0">Patient Records <span class="badge text-bg-secondary align-middle">{{ patients|length }}</span></h1>
+  <div class="d-flex gap-2">
+    <form class="d-flex" method="get" role="search">
+      <input class="form-control" type="search" name="q" value="{{ search }}" placeholder="Search name or email" aria-label="Search">
+      {% if search %}<a class="btn btn-link" href="{{ url_for('views.index') }}">Clear</a>{% endif %}
+    </form>
+    <a class="btn btn-primary text-nowrap" href="{{ url_for('views.create') }}"><i class="bi bi-plus-lg"></i> Add Patient</a>
+  </div>
+</div>
+
+{% if patients %}
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>#</th>
+          <th>Full Name</th>
+          <th>Date of Birth</th>
+          <th>Email</th>
+          <th class="text-end">Glucose<br><small class="text-muted fw-normal">mg/dL</small></th>
+          <th class="text-end">Haemoglobin<br><small class="text-muted fw-normal">g/dL</small></th>
+          <th class="text-end">Cholesterol<br><small class="text-muted fw-normal">mg/dL</small></th>
+          <th class="remarks-col">Remarks (AI)</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in patients %}
+        <tr>
+          <td class="text-muted">{{ p.id }}</td>
+          <td class="fw-semibold">{{ p.full_name }}</td>
+          <td class="text-nowrap">{{ p.date_of_birth }}<br><small class="text-muted">{{ p.age }} yrs</small></td>
+          <td>{{ p.email }}</td>
+          <td class="text-end">{{ '%g'|format(p.glucose) }}</td>
+          <td class="text-end">{{ '%g'|format(p.haemoglobin) }}</td>
+          <td class="text-end">{{ '%g'|format(p.cholesterol) }}</td>
+          <td class="remarks-col">
+            {% set badge = {'Low': 'success', 'Moderate': 'warning', 'High': 'danger'}[p.risk_level] | default('secondary') %}
+            <span class="badge text-bg-{{ badge }} mb-1">{{ p.risk_level or 'Pending' }} risk</span>
+            <div class="small">{{ p.remarks }}</div>
+            <div class="text-muted remarks-source"><i class="bi bi-cpu"></i> {{ p.remarks_source }}</div>
+          </td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('views.edit', patient_id=p.id) }}" title="Edit"><i class="bi bi-pencil"></i></a>
+            <form class="d-inline" method="post" action="{{ url_for('views.regenerate', patient_id=p.id) }}">
+              <button class="btn btn-sm btn-outline-secondary" title="Regenerate AI remarks"><i class="bi bi-arrow-repeat"></i></button>
+            </form>
+            <button class="btn btn-sm btn-outline-danger" title="Delete"
+                    data-bs-toggle="modal" data-bs-target="#deleteModal"
+                    data-name="{{ p.full_name }}" data-id="{{ p.id }}"
+                    data-action="{{ url_for('views.delete', patient_id=p.id) }}">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card shadow-sm">
+  <div class="card-body text-center py-5 text-muted">
+    {% if search %}
+      No records match "{{ search }}".
+    {% else %}
+      <i class="bi bi-clipboard2-pulse fs-1 d-block mb-2"></i>
+      No patient records yet. <a href="{{ url_for('views.create') }}">Add the first patient</a>.
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post" id="deleteForm">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="deleteModalLabel">Delete record</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Delete record <strong id="deleteTarget"></strong>? This cannot be undone.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-danger">Delete</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById("deleteModal").addEventListener("show.bs.modal", (event) => {
+    const button = event.relatedTarget;
+    document.getElementById("deleteForm").action = button.dataset.action;
+    document.getElementById("deleteTarget").textContent = `#${button.dataset.id} (${button.dataset.name})`;
+  });
+</script>
+{% endblock %}
