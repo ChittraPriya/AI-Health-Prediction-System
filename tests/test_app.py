@@ -56,6 +56,19 @@ def test_delete(client):
     assert client.delete(f"/api/patients/{patient['id']}").status_code == 404
 
 
+def test_regenerate_remarks_endpoint(client):
+    patient = client.post("/api/patients", json=ASSIGNMENT_RECORDS[0]).get_json()
+    fresh = {"risk_level": "Moderate", "remarks": "New AI remarks.", "source": "Gemini (test)"}
+
+    with patch("app.services.predict_health_risk", return_value=MagicMock(**fresh)):
+        response = client.post(f"/api/patients/{patient['id']}/remarks")
+
+    body = response.get_json()
+    assert response.status_code == 200
+    assert body["remarks"] == "New AI remarks." and body["risk_level"] == "Moderate"
+    assert client.post("/api/patients/999/remarks").status_code == 404
+
+
 def test_web_ui_crud(client):
     response = client.post("/patients/new", data=ASSIGNMENT_RECORDS[0], follow_redirects=True)
     assert b"Robyn Pears" in response.data and b"was created" in response.data

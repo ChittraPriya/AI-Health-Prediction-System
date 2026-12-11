@@ -5,6 +5,7 @@ POST   /api/patients          create a record (validates, calls the AI, saves)
 GET    /api/patients/<id>     read one record
 PUT    /api/patients/<id>     update a record
 DELETE /api/patients/<id>     delete a record
+POST   /api/patients/<id>/remarks   regenerate the AI remarks for a record
 """
 
 from flask import Blueprint, jsonify, request
@@ -59,3 +60,10 @@ def update_patient(patient_id: int):
 def delete_patient(patient_id: int):
     services.delete_patient(patient_id)
     return "", 204
+
+
+@api_bp.post("/patients/<int:patient_id>/remarks")
+def regenerate_remarks(patient_id: int):
+    """Call the AI again for this record; the patient popup uses this to update in place."""
+    services.regenerate_remarks(patient_id)
+    return jsonify(services.to_display_dict(repository.get_patient(patient_id)))

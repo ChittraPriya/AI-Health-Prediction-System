@@ -226,17 +226,20 @@
                 <section class="pd-ai">
                   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                     <h3 class="pd-section mb-0"><i class="bi bi-stars"></i> AI health remarks</h3>
-                    <span class="pd-source"><i class="bi bi-cpu"></i> {{ p.remarks_source }}</span>
+                    <span class="pd-source"><i class="bi bi-cpu"></i> <span data-field="remarks_source">{{ p.remarks_source }}</span></span>
                   </div>
-                  <p class="pd-remarks">{{ p.remarks }}</p>
+                  <p class="pd-remarks" data-field="remarks">{{ p.remarks }}</p>
+                  <p class="pd-ai-status" role="status" aria-live="polite"></p>
                 </section>
               </div>
 
               <div class="pd-footer">
-                <span class="pd-updated"><i class="bi bi-clock-history"></i> Last updated {{ p.updated_at }} UTC</span>
+                <span class="pd-updated"><i class="bi bi-clock-history"></i> Last updated <span data-field="updated_at">{{ p.updated_at }}</span> UTC</span>
                 <div class="d-flex flex-wrap gap-2">
-                  <form method="post" action="{{ url_for('views.regenerate', patient_id=p.id) }}">
-                    <button class="btn btn-outline-secondary"><i class="bi bi-arrow-repeat"></i> Regenerate remarks</button>
+                  {# Works without JavaScript (full page post); records.js upgrades it to an in-place update. #}
+                  <form method="post" action="{{ url_for('views.regenerate', patient_id=p.id) }}"
+                        class="pd-regenerate" data-api="{{ url_for('api.regenerate_remarks', patient_id=p.id) }}">
+                    <button class="btn btn-outline-secondary"><i class="bi bi-arrow-repeat"></i> <span>Regenerate remarks</span></button>
                   </form>
                   <a class="btn btn-primary" href="{{ url_for('views.edit', patient_id=p.id) }}"><i class="bi bi-pencil"></i> Edit record</a>
                 </div>
