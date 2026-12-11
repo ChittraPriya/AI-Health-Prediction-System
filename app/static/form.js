@@ -45,9 +45,10 @@
     const input = document.getElementById(name);
     const hint = document.querySelector(`[data-hint-for="${name}"]`);
     input.addEventListener("input", () => {
-      const bad = input.value && !pattern.test(input.value.trim());
-      hint.textContent = bad ? warning : ok;
-      hint.classList.toggle("hint-warning", Boolean(bad));
+      const bad = Boolean(input.value) && !pattern.test(input.value.trim());
+      hint.innerHTML = bad ? `<i class="bi bi-exclamation-circle"></i> ${warning}` : ok;
+      hint.classList.toggle("hint-warning", bad);
+      input.closest(".field").classList.toggle("is-warning", bad);  // red outline too
     });
   });
 

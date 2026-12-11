@@ -878,7 +878,7 @@ th.sortable:focus-visible { outline: 2px solid var(--brand); outline-offset: -2p
 .field-icon {
   flex-shrink: 0;
   width: 1rem;
-  margin-left: 0.95rem;              /* gap from the left border */
+  margin-left: 1rem;                 /* gap from the left border */
   font-size: 1rem;
   text-align: center;
   color: var(--text-muted);
@@ -891,7 +891,7 @@ th.sortable:focus-visible { outline: 2px solid var(--brand); outline-offset: -2p
   flex: 1;
   min-width: 0;
   align-self: stretch;
-  padding: 0 0.9rem 0 0.75rem;       /* 0.75rem gap between icon and typed text */
+  padding: 0 0.9rem 0 1rem;          /* 1rem gap between icon and typed text */
   border: 0;
   outline: none;
   background: transparent;
@@ -915,9 +915,13 @@ th.sortable:focus-visible { outline: 2px solid var(--brand); outline-offset: -2p
   border-left: 1px solid var(--border);
 }
 
-.field.is-invalid { border-color: var(--risk-high); }
-.field.is-invalid .field-icon { color: var(--risk-high-text); }
-.field.is-invalid:focus-within { box-shadow: 0 0 0 0.2rem rgba(220, 60, 61, 0.18); }
+/* Red state: server error (is-invalid) or live format warning while typing (is-warning) */
+.field.is-invalid,
+.field.is-warning { border-color: var(--risk-high); }
+.field.is-invalid .field-icon,
+.field.is-warning .field-icon { color: var(--risk-high-text); }
+.field.is-invalid:focus-within,
+.field.is-warning:focus-within { box-shadow: 0 0 0 0.2rem rgba(220, 60, 61, 0.18); }
 
 .field-error {
   margin-top: 0.35rem;
@@ -929,7 +933,7 @@ th.sortable:focus-visible { outline: 2px solid var(--brand); outline-offset: -2p
 .field:not(.is-invalid) + .field-error { display: none; }
 
 .live-hint { min-height: 1.2em; }
-.hint-warning { color: var(--risk-moderate-text); }
+.hint-warning { color: var(--risk-high-text); font-weight: 500; }
 
 .error-summary {
   border: 1px solid rgba(220, 60, 61, 0.25);
