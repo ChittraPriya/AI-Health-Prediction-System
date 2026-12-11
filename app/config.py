@@ -12,5 +12,5 @@ class Config:
     DATABASE = os.environ.get("DATABASE_PATH") or str(BASE_DIR / "instance" / "health.db")
 
     GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-    GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
     GEMINI_TIMEOUT_SECONDS = 20

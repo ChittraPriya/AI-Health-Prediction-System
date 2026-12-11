@@ -71,6 +71,7 @@
   --bs-link-color-rgb: var(--brand-rgb);
   --bs-link-hover-color: var(--brand-ink);
   --bs-font-sans-serif: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bs-border-radius: 10px;              /* one radius for inputs, so grouped fields join cleanly */
 }
 
 [data-bs-theme="dark"] {
@@ -844,7 +845,6 @@ th.sortable:focus-visible { outline: 2px solid var(--brand); outline-offset: -2p
   background-color: var(--surface);
   color: var(--text);
   border-color: var(--bs-border-color);
-  border-radius: 10px;
 }
 
 .form-control::placeholder { color: var(--text-muted); opacity: 0.7; }
@@ -860,11 +860,33 @@ th.sortable:focus-visible { outline: 2px solid var(--brand); outline-offset: -2p
   background: var(--surface-2);
   color: var(--text-muted);
   border-color: var(--bs-border-color);
-  border-radius: 10px;
 }
 
+/* Leading icon sits inside the field: same background, no divider, clear gap before the text */
+.input-group > .input-group-text:first-child {
+  background: var(--surface);
+  border-right: 0;
+  padding: 0 0.25rem 0 0.9rem;
+}
+
+.input-group > .input-group-text:first-child + .form-control {
+  border-left: 0;
+  padding-left: 0.65rem;
+}
+
+.input-group > .form-control:focus { box-shadow: none; z-index: 3; }
+
 .input-group-text.unit { font-size: 0.78rem; font-weight: 600; }
+
+/* Focus and error states outline the whole field, icon and unit included */
+.input-group:focus-within {
+  border-radius: var(--bs-border-radius);
+  box-shadow: 0 0 0 0.2rem rgba(var(--brand-rgb), 0.18);
+}
+
 .input-group:focus-within .input-group-text { color: var(--brand); border-color: var(--brand); }
+.input-group:has(.is-invalid) .input-group-text { border-color: var(--bs-form-invalid-border-color); }
+.input-group:focus-within .form-control.is-invalid:focus { box-shadow: none; }
 
 .live-hint { min-height: 1.2em; }
 .hint-warning { color: var(--risk-moderate-text); }
