@@ -856,37 +856,77 @@ th.sortable:focus-visible { outline: 2px solid var(--brand); outline-offset: -2p
   box-shadow: 0 0 0 0.2rem rgba(var(--brand-rgb), 0.18);
 }
 
-.input-group-text {
-  background: var(--surface-2);
-  color: var(--text-muted);
-  border-color: var(--bs-border-color);
-}
-
-/* Leading icon sits inside the field: same background, no divider, clear gap before the text */
-.input-group > .input-group-text:first-child {
+/* Form field: one bordered box holding [icon] [text input] [unit] */
+.field {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  overflow: hidden;
   background: var(--surface);
-  border-right: 0;
-  padding: 0 0.25rem 0 0.9rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-.input-group > .input-group-text:first-child + .form-control {
-  border-left: 0;
-  padding-left: 0.65rem;
-}
+.field:hover { border-color: rgba(var(--brand-rgb), 0.45); }
 
-.input-group > .form-control:focus { box-shadow: none; z-index: 3; }
-
-.input-group-text.unit { font-size: 0.78rem; font-weight: 600; }
-
-/* Focus and error states outline the whole field, icon and unit included */
-.input-group:focus-within {
-  border-radius: var(--bs-border-radius);
+.field:focus-within {
+  border-color: var(--brand);
   box-shadow: 0 0 0 0.2rem rgba(var(--brand-rgb), 0.18);
 }
 
-.input-group:focus-within .input-group-text { color: var(--brand); border-color: var(--brand); }
-.input-group:has(.is-invalid) .input-group-text { border-color: var(--bs-form-invalid-border-color); }
-.input-group:focus-within .form-control.is-invalid:focus { box-shadow: none; }
+.field-icon {
+  flex-shrink: 0;
+  width: 1rem;
+  margin-left: 0.95rem;              /* gap from the left border */
+  font-size: 1rem;
+  text-align: center;
+  color: var(--text-muted);
+  transition: color 0.15s;
+}
+
+.field:focus-within .field-icon { color: var(--brand); }
+
+.field-input {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  padding: 0 0.9rem 0 0.75rem;       /* 0.75rem gap between icon and typed text */
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.field-input::placeholder { color: var(--text-muted); opacity: 0.7; }
+.field-input:not(:last-child) { padding-right: 0.5rem; }   /* a unit box follows */
+
+.field-unit {
+  flex-shrink: 0;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  padding: 0 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border-left: 1px solid var(--border);
+}
+
+.field.is-invalid { border-color: var(--risk-high); }
+.field.is-invalid .field-icon { color: var(--risk-high-text); }
+.field.is-invalid:focus-within { box-shadow: 0 0 0 0.2rem rgba(220, 60, 61, 0.18); }
+
+.field-error {
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+  color: var(--risk-high-text);
+}
+
+/* Once the user starts correcting a field, hide its old server error */
+.field:not(.is-invalid) + .field-error { display: none; }
 
 .live-hint { min-height: 1.2em; }
 .hint-warning { color: var(--risk-moderate-text); }

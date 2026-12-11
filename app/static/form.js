@@ -52,8 +52,8 @@
   });
 
   // Typing in a field that had a server error clears its red state.
-  form.querySelectorAll(".is-invalid").forEach((input) =>
-    input.addEventListener("input", () => input.classList.remove("is-invalid"), { once: true }));
+  form.querySelectorAll(".field.is-invalid").forEach((field) =>
+    field.addEventListener("input", () => field.classList.remove("is-invalid"), { once: true }));
 
   // ---- Loading overlay while the server validates and calls the AI ----
   form.addEventListener("submit", () => {
