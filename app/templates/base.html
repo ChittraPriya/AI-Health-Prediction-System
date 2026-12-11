@@ -1,3 +1,4 @@
+{% import "_macros.html" as ui with context %}
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="light">
 <head>
@@ -84,14 +85,42 @@
     </div>
   </div>
 
+  {# kind -> (title, icon) for record notifications #}
+  {% set TOAST_KINDS = {
+    'created': ('Patient added', 'bi-person-check-fill'),
+    'updated': ('Record updated', 'bi-pencil-square'),
+    'deleted': ('Record deleted', 'bi-trash3-fill'),
+    'regenerated': ('AI remarks refreshed', 'bi-stars'),
+  } %}
   <div class="toast-container position-fixed bottom-0 end-0 p-3">
     {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, message in messages %}
-        <div class="toast app-toast toast-{{ category }}" role="status" aria-live="polite" data-bs-delay="4000">
-          <div class="d-flex align-items-center">
-            <div class="toast-body"><i class="bi bi-check-circle-fill"></i> {{ message }}</div>
-            <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+      {% for kind, note in messages %}
+        {% set title, icon = TOAST_KINDS.get(kind, ('Done', 'bi-check-circle-fill')) %}
+        <div class="toast app-toast toast-{{ kind }}" role="status" aria-live="polite" aria-atomic="true"
+             data-bs-autohide="false">
+          <div class="toast-main">
+            <span class="toast-icon"><i class="bi {{ icon }}"></i></span>
+            <div class="toast-content">
+              <div class="toast-title">{{ title }}</div>
+              {% if note is mapping %}
+                <div class="toast-patient">
+                  <strong>{{ note.name }}</strong>
+                  <span class="toast-id">#{{ note.id }}</span>
+                </div>
+                {% if note.detail %}<div class="toast-detail">{{ note.detail }}</div>{% endif %}
+                {% if note.risk %}
+                  <div class="toast-meta">
+                    {{ ui.risk_badge(note.risk) }}
+                    <span><i class="bi bi-cpu"></i> {{ note.source }}</span>
+                  </div>
+                {% endif %}
+              {% else %}
+                <div class="toast-detail">{{ note }}</div>
+              {% endif %}
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close notification"></button>
           </div>
+          <div class="toast-progress" aria-hidden="true"></div>
         </div>
       {% endfor %}
     {% endwith %}

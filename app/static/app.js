@@ -17,5 +17,11 @@
   });
   renderIcon();
 
-  document.querySelectorAll(".toast").forEach((el) => bootstrap.Toast.getOrCreateInstance(el).show());
+  // Notifications: show each one, and hide it when its countdown bar finishes.
+  // The bar's CSS animation pauses on hover, so the toast stays while you read it.
+  document.querySelectorAll(".toast").forEach((el) => {
+    const toast = bootstrap.Toast.getOrCreateInstance(el);
+    el.querySelector(".toast-progress")?.addEventListener("animationend", () => toast.hide());
+    toast.show();
+  });
 })();

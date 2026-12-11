@@ -25,6 +25,27 @@ def _form_data() -> dict:
     return {field: request.form.get(field, "") for field in FORM_FIELDS}
 
 
+FIELD_LABELS = {
+    "full_name": "Name", "date_of_birth": "Date of birth", "email": "Email",
+    "glucose": "Glucose", "haemoglobin": "Haemoglobin", "cholesterol": "Cholesterol",
+}
+
+
+def _notify(kind: str, patient: dict, detail: str = "", show_risk: bool = False) -> None:
+    """Queue a toast notification for the next page.
+
+    kind is one of created / updated / deleted / regenerated and picks the
+    toast's title, icon and colour in base.html.
+    """
+    flash({
+        "name": patient["full_name"],
+        "id": patient["id"],
+        "detail": detail,
+        "risk": patient.get("risk_level") if show_risk else None,
+        "source": (patient.get("remarks_source") or "").split(" (")[0] if show_risk else None,
+    }, kind)
+
+
 def _dashboard_stats(patients: list[dict]) -> dict:
     total = len(patients)
     counts = {level: 0 for level in RISK_LEVELS}
@@ -61,7 +82,8 @@ def create():
         except PatientValidationError as exc:
             errors = exc.errors
         else:
-            flash(f"Record #{patient_id} for {form['full_name'].strip()} was created.", "success")
+            saved = dict(repository.get_patient(patient_id))
+            _notify("created", saved, f"was created as record #{patient_id}.", show_risk=True)
             return redirect(url_for("views.index"))
     return render_template("form.html", form=form, errors=errors, patient_id=None)
 
@@ -81,7 +103,12 @@ def edit(patient_id: int):
         except PatientValidationError as exc:
             errors = exc.errors
         else:
-            flash(f"Record #{patient_id} was updated.", "success")
+            saved = services.to_display_dict(repository.get_patient(patient_id))
+            changed = [label for field, label in FIELD_LABELS.items()
+                       if str(saved[field]) != str(existing[field])]
+            detail = (f"{', '.join(changed)} updated." if changed else "No changes were made.")
+            ai_rerun = saved["remarks"] != existing["remarks"]
+            _notify("updated", saved, detail, show_risk=ai_rerun)
             return redirect(url_for("views.index"))
     return render_template("form.html", form=form, errors=errors,
                            patient_id=patient_id, existing=existing)
@@ -90,10 +117,11 @@ def edit(patient_id: int):
 @views_bp.post("/patients/<int:patient_id>/delete")
 def delete(patient_id: int):
     try:
+        patient = dict(services.get_patient_or_raise(patient_id))
         services.delete_patient(patient_id)
     except PatientNotFoundError:
         abort(404)
-    flash(f"Record #{patient_id} was deleted.", "success")
+    _notify("deleted", patient, f"Record #{patient_id} was permanently removed.")
     return redirect(url_for("views.index"))
 
 
@@ -103,5 +131,6 @@ def regenerate(patient_id: int):
         services.regenerate_remarks(patient_id)
     except PatientNotFoundError:
         abort(404)
-    flash(f"AI remarks for record #{patient_id} were regenerated.", "success")
+    _notify("regenerated", dict(repository.get_patient(patient_id)),
+            "New AI remarks were generated.", show_risk=True)
     return redirect(url_for("views.index"))
