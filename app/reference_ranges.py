@@ -8,6 +8,26 @@ NORMAL_RANGES = {
 }
 
 
+# field -> (scale start, scale end) for the range bar in the patient popup
+DISPLAY_SCALE = {
+    "glucose": (40, 300),
+    "haemoglobin": (5, 21),
+    "cholesterol": (100, 350),
+}
+
+
+def range_position(field: str, value: float) -> dict:
+    """Percent positions for drawing a range bar: the normal band and the value marker."""
+    start, end = DISPLAY_SCALE[field]
+    _label, _unit, minimum, maximum = NORMAL_RANGES[field]
+
+    def pct(v: float) -> float:
+        return round(max(0.0, min(100.0, (v - start) / (end - start) * 100)), 1)
+
+    band_left = pct(max(minimum, start))
+    return {"band_left": band_left, "band_width": pct(maximum) - band_left, "marker": pct(value)}
+
+
 def lab_status(field: str, value: float) -> str:
     """Return 'low', 'normal' or 'high' for a blood test value."""
     _label, _unit, minimum, maximum = NORMAL_RANGES[field]

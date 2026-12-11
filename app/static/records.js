@@ -1,4 +1,4 @@
-// Records table: live search, risk filter, column sorting, detail panel, delete dialog.
+// Records table: live search, risk filter, column sorting, detail popup, delete dialog.
 
 (() => {
   const table = document.getElementById("recordsTable");
@@ -65,12 +65,12 @@
     });
   });
 
-  // ---- Detail panel ----
-  const panel = new bootstrap.Offcanvas("#detailPanel");
-  const panelBody = document.getElementById("detailBody");
+  // ---- Patient detail popup (centered modal, filled from the row's <template>) ----
+  const detailModal = new bootstrap.Modal("#detailModal");
+  const detailBody = document.getElementById("detailBody");
   const openDetail = (id) => {
-    panelBody.replaceChildren(document.getElementById(`detail-${id}`).content.cloneNode(true));
-    panel.show();
+    detailBody.replaceChildren(document.getElementById(`detail-${id}`).content.cloneNode(true));
+    detailModal.show();
   };
 
   tbody.addEventListener("click", (event) => {

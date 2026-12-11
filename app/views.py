@@ -5,7 +5,7 @@ from flask import (Blueprint, abort, current_app, flash, redirect, render_templa
 
 from . import repository, services
 from .ai_service import RISK_LEVELS
-from .reference_ranges import NORMAL_RANGES, lab_status, range_text
+from .reference_ranges import NORMAL_RANGES, lab_status, range_position, range_text
 from .services import PatientNotFoundError, PatientValidationError
 
 views_bp = Blueprint("views", __name__)
@@ -16,7 +16,7 @@ LAB_FIELDS = tuple(NORMAL_RANGES)
 
 @views_bp.app_context_processor
 def inject_lab_helpers():
-    return {"lab_status": lab_status, "range_text": range_text,
+    return {"lab_status": lab_status, "range_text": range_text, "range_position": range_position,
             "NORMAL_RANGES": NORMAL_RANGES, "LAB_FIELDS": LAB_FIELDS,
             "ai_enabled": bool(current_app.config.get("GEMINI_API_KEY"))}
 

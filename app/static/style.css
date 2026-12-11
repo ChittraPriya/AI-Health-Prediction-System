@@ -738,41 +738,243 @@ th.sortable:focus-visible { outline: 2px solid var(--brand); outline-offset: -2p
 .lab-high { background: var(--risk-high-bg); color: var(--risk-high-text); }
 .lab-low { background: var(--risk-moderate-bg); color: var(--risk-moderate-text); }
 
-/* ===== Detail panel ===== */
-.offcanvas.offcanvas-end {
-  --bs-offcanvas-bg: var(--surface);
-  --bs-offcanvas-color: var(--text);
-  width: 440px;
-  border-left: 1px solid var(--border);
+/* ===== Patient detail popup ===== */
+.modal-backdrop.show { opacity: 0.55; backdrop-filter: blur(2px); }
+[data-bs-theme="dark"] .modal-backdrop.show { opacity: 0.7; }
+
+.modal.fade .modal-dialog { transform: translateY(16px) scale(0.97); transition: transform 0.25s ease-out; }
+.modal.show .modal-dialog { transform: none; }
+
+.pd-modal { overflow: hidden; border: 0; }
+
+.pd-hero {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.75rem 3.5rem 1.75rem 1.75rem;
+  color: #fff;
+  background:
+    radial-gradient(70% 160% at 100% 0%, rgba(15, 130, 120, 0.85), transparent 60%),
+    radial-gradient(40% 120% at 90% 130%, rgba(244, 123, 53, 0.35), transparent 60%),
+    var(--cp-charcoal);
 }
 
-.detail-header {
-  margin: -1rem -1rem 1.25rem;
-  padding: 1.25rem 1rem;
-  background: var(--tint);
-  border-bottom: 1px solid var(--tint-border);
+.pd-close { position: absolute; top: 1.1rem; right: 1.1rem; }
+
+.pd-avatar {
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  font-size: 1.35rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #fff;
+  background: linear-gradient(140deg, var(--cp-teal), #0b5f58);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15), 0 8px 20px rgba(0, 0, 0, 0.25);
 }
 
-.detail-list {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.45rem 1rem;
-  font-size: 0.9rem;
+.pd-eyebrow {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #7fd8cf;
 }
 
-.detail-list dt { font-weight: 500; color: var(--text-muted); }
-.detail-list dd { margin: 0; word-break: break-all; }
+.pd-name { margin: 0.1rem 0 0.5rem; font-size: 1.6rem; font-weight: 800; color: #fff; }
 
-.detail-heading {
-  margin: 1.5rem 0 0.75rem;
-  font-size: 0.72rem;
+.pd-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+.pd-chips span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  word-break: break-all;
+}
+
+.pd-risk {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.pd-risk-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+/* Risk badge on the dark header: solid status colour for contrast */
+.pd-risk .risk-badge { font-size: 0.9rem; padding: 0.35rem 0.85rem; }
+.pd-risk-high .risk-badge { background: var(--risk-high); color: #fff; }
+.pd-risk-moderate .risk-badge { background: var(--risk-moderate); color: #0b0b0b; }
+.pd-risk-low .risk-badge { background: var(--risk-low); color: #fff; }
+
+.pd-body { padding: 1.5rem 1.75rem; background: var(--surface); }
+
+.pd-section {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.9rem;
+  font-size: 0.78rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-muted);
 }
 
-.detail-lab,
+.pd-section i { color: var(--brand); font-size: 0.95rem; }
+
+.pd-labs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.85rem; }
+
+@media (max-width: 767.98px) {
+  .pd-labs { grid-template-columns: 1fr; }
+  .pd-hero { padding: 1.5rem 3rem 1.5rem 1.25rem; }
+  .pd-body { padding: 1.25rem; }
+}
+
+.pd-lab {
+  position: relative;
+  padding: 1rem;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.pd-lab::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--risk-low);
+}
+
+.pd-lab-high::before { background: var(--risk-high); }
+.pd-lab-low::before { background: var(--risk-moderate); }
+
+.pd-lab-name { font-weight: 650; font-size: 0.9rem; }
+
+.pd-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.pd-status-normal { background: var(--risk-low-bg); color: var(--risk-low-text); }
+.pd-status-high { background: var(--risk-high-bg); color: var(--risk-high-text); }
+.pd-status-low { background: var(--risk-moderate-bg); color: var(--risk-moderate-text); }
+
+.pd-lab-value {
+  margin: 0.5rem 0 0.75rem;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pd-lab-value small { font-size: 0.78rem; font-weight: 600; letter-spacing: 0; color: var(--text-muted); }
+
+/* Range bar: grey track, green normal band, dark marker at the patient's value */
+.pd-range {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.pd-range-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--risk-low-bg);
+  box-shadow: inset 0 0 0 1px rgba(10, 172, 35, 0.35);
+}
+
+.pd-range-marker {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--risk-low);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+
+.pd-lab-high .pd-range-marker { background: var(--risk-high); }
+.pd-lab-low .pd-range-marker { background: var(--risk-moderate); }
+
+.pd-lab-normal { margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-muted); }
+
+.pd-ai {
+  margin-top: 1.5rem;
+  padding: 1.15rem 1.25rem;
+  border-radius: 14px;
+  background: var(--tint);
+  border: 1px solid var(--tint-border);
+}
+
+.pd-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--surface);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.pd-remarks { margin: 0; font-size: 0.95rem; line-height: 1.6; color: var(--text); }
+
+.pd-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.75rem;
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+}
+
+.pd-updated { font-size: 0.78rem; color: var(--text-muted); }
+
 .preview-row {
   display: flex;
   align-items: center;
@@ -781,7 +983,6 @@ th.sortable:focus-visible { outline: 2px solid var(--brand); outline-offset: -2p
   border-bottom: 1px solid var(--border);
 }
 
-.detail-lab:last-of-type,
 .preview-row:last-child { border-bottom: 0; }
 
 /* Light-teal highlighted sections */
