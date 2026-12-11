@@ -13,7 +13,7 @@ The prediction is shown in the **Remarks** column.
 | Requirement | Implementation |
 |---|---|
 | CRUD | Add, list/search, edit and delete records in the web UI, plus a JSON REST API (`/api/patients`) |
-| User interface | Bootstrap table with risk badges, a form with errors shown next to each field, and a delete confirmation dialog |
+| User interface | Dashboard with stat tiles, a risk distribution bar and abnormal-value meters. The records table has live search, a risk filter, sortable columns, lab values flagged against reference ranges and a patient detail panel. The form shows a live lab check, per-field errors and a loading overlay during the AI call. Includes dark mode and toast notifications |
 | Data validation | Server-side checks in `app/validation.py` that report every error in a record at once, plus duplicate detection |
 | Persistent storage | SQLite database at `instance/health.db`, with a unique index against duplicate patients |
 | AI integration | `app/ai_service.py` sends age and blood test values to Gemini and stores the risk level and remarks |
@@ -30,10 +30,11 @@ app/
   repository.py    All SQL queries
   ai_service.py    Gemini API call, response parsing, rule-based fallback
   services.py      Business logic: validate -> duplicate check -> AI prediction -> save
-  views.py         Web UI routes
+  reference_ranges.py  Normal blood test ranges used to flag values in the UI
+  views.py         Web UI routes and dashboard statistics
   api.py           JSON REST API routes
-  templates/       base.html, index.html (list), form.html (add/edit)
-  static/style.css
+  templates/       base.html, _macros.html, index.html (dashboard), form.html (add/edit)
+  static/          style.css, app.js (theme, toasts), records.js (table), form.js (live checks)
 tests/             pytest suite, including the 10 assignment test records
 run.py             Development server entry point
 ```

@@ -1,95 +1,257 @@
 {% extends "base.html" %}
-{% block title %}Patient Records{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% block title %}Dashboard{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
-  <h1 class="h3 mb-0">Patient Records <span class="badge text-bg-secondary align-middle">{{ patients|length }}</span></h1>
-  <div class="d-flex gap-2">
-    <form class="d-flex" method="get" role="search">
-      <input class="form-control" type="search" name="q" value="{{ search }}" placeholder="Search name or email" aria-label="Search">
-      {% if search %}<a class="btn btn-link" href="{{ url_for('views.index') }}">Clear</a>{% endif %}
-    </form>
-    <a class="btn btn-primary text-nowrap" href="{{ url_for('views.create') }}"><i class="bi bi-plus-lg"></i> Add Patient</a>
+<section class="hero">
+  <div>
+    <p class="eyebrow mb-0">Patient overview</p>
+    <h1>Health Risk Dashboard</h1>
+    <p>AI-assisted risk insights from glucose, haemoglobin and cholesterol results.</p>
+  </div>
+  <div class="d-flex flex-column align-items-start align-items-md-end gap-2">
+    <span class="hero-chip"><i class="bi bi-people"></i> {{ stats.total }} patient{{ 's' if stats.total != 1 }} monitored</span>
+    <a class="btn btn-accent btn-lg px-4" href="{{ url_for('views.create') }}"><i class="bi bi-plus-lg"></i> Add patient</a>
+  </div>
+</section>
+
+{# ---------- Stat tiles ---------- #}
+<div class="row g-3 mb-3">
+  {% set tiles = [
+    ('Total patients', stats.total, 'bi-people', 'tile-primary', 'records stored'),
+    ('High risk', stats.counts['High'], 'bi-exclamation-octagon', 'tile-high', '%d%% of patients'|format(stats.shares['High'])),
+    ('Moderate risk', stats.counts['Moderate'], 'bi-exclamation-triangle', 'tile-moderate', '%d%% of patients'|format(stats.shares['Moderate'])),
+    ('Remarks by Gemini', stats.ai_generated, 'bi-stars', 'tile-ai', 'of %d records'|format(stats.total)),
+  ] %}
+  {% for label, value, icon, cls, sub in tiles %}
+  <div class="col-6 col-lg-3">
+    <div class="card stat-tile {{ cls }} h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+          <span class="stat-label">{{ label }}</span>
+          <span class="stat-icon"><i class="bi {{ icon }}"></i></span>
+        </div>
+        <div class="stat-value">{{ value }}</div>
+        <div class="stat-sub">{{ sub }}</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-3 mb-4">
+  {# ---------- Risk distribution: tall segmented bar ---------- #}
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-body">
+        <h2 class="card-title-sm">Risk distribution</h2>
+        {% if stats.total %}
+          <div class="seg-bar" role="img"
+               aria-label="Risk distribution: {% for level, n in stats.counts.items() %}{{ level }} {{ n }} ({{ stats.shares[level] }}%){{ ', ' if not loop.last }}{% endfor %}">
+            {% for level, n in stats.counts.items() if n %}
+              <div class="seg seg-{{ level|lower }}" style="flex-grow: {{ n }}"
+                   title="{{ level }} risk: {{ n }} patient{{ 's' if n != 1 }} ({{ stats.shares[level] }}%)">
+                {% if stats.shares[level] >= 12 %}<span>{{ stats.shares[level] }}%</span>{% endif %}
+              </div>
+            {% endfor %}
+          </div>
+          <ul class="seg-legend">
+            {% for level, n in stats.counts.items() %}
+              <li><span class="swatch seg-{{ level|lower }}"></span>{{ level }} <strong>{{ n }}</strong></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-body-secondary mb-0">No data yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# ---------- Abnormal lab values ---------- #}
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-body">
+        <h2 class="card-title-sm">Outside normal range</h2>
+        {% for field in LAB_FIELDS %}
+          {% set n = stats.abnormal[field] %}
+          {% set pct = (100 * n / stats.total) if stats.total else 0 %}
+          <div class="meter-row">
+            <div class="d-flex justify-content-between small mb-1">
+              <span>{{ NORMAL_RANGES[field][0] }} <span class="text-body-secondary">· normal {{ range_text(field) }}</span></span>
+              <span class="fw-semibold">{{ n }} / {{ stats.total }}</span>
+            </div>
+            <div class="meter" role="img" aria-label="{{ n }} of {{ stats.total }} patients have abnormal {{ NORMAL_RANGES[field][0]|lower }}">
+              <div class="meter-fill" style="width: {{ pct }}%"></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
   </div>
 </div>
 
-{% if patients %}
-<div class="card shadow-sm">
+{# ---------- Records table ---------- #}
+<div class="card records-card">
+  <div class="card-header records-toolbar">
+    <div class="d-flex align-items-center gap-2">
+      <h2 class="card-title-sm mb-0">Patient records</h2>
+      <span class="count-pill" id="visibleCount">{{ patients|length }}</span>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <div class="btn-group btn-group-sm risk-filter" role="group" aria-label="Filter by risk">
+        {% for level in ['All', 'High', 'Moderate', 'Low'] %}
+          <input type="radio" class="btn-check" name="riskFilter" id="filter{{ level }}" value="{{ level }}" {{ 'checked' if loop.first }}>
+          <label class="btn" for="filter{{ level }}">{{ level }}</label>
+        {% endfor %}
+      </div>
+      <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input class="form-control form-control-sm" type="search" id="searchInput" placeholder="Search name or email" aria-label="Search records">
+      </div>
+    </div>
+  </div>
+
+  {% if patients %}
   <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
-      <thead class="table-light">
+    <table class="table table-hover records-table align-middle mb-0" id="recordsTable">
+      <thead>
         <tr>
-          <th>#</th>
-          <th>Full Name</th>
-          <th>Date of Birth</th>
-          <th>Email</th>
-          <th class="text-end">Glucose<br><small class="text-muted fw-normal">mg/dL</small></th>
-          <th class="text-end">Haemoglobin<br><small class="text-muted fw-normal">g/dL</small></th>
-          <th class="text-end">Cholesterol<br><small class="text-muted fw-normal">mg/dL</small></th>
-          <th class="remarks-col">Remarks (AI)</th>
-          <th class="text-end">Actions</th>
+          <th data-sort="id" data-type="number" class="sortable">#</th>
+          <th data-sort="name" class="sortable">Patient</th>
+          <th data-sort="dob" class="sortable">Date of birth</th>
+          <th data-sort="glucose" data-type="number" class="sortable text-end">Glucose<small>mg/dL</small></th>
+          <th data-sort="haemoglobin" data-type="number" class="sortable text-end">Haemoglobin<small>g/dL</small></th>
+          <th data-sort="cholesterol" data-type="number" class="sortable text-end">Cholesterol<small>mg/dL</small></th>
+          <th data-sort="risk" data-type="number" class="sortable">Remarks (AI)</th>
+          <th class="text-end"><span class="visually-hidden">Actions</span></th>
         </tr>
       </thead>
       <tbody>
         {% for p in patients %}
-        <tr>
-          <td class="text-muted">{{ p.id }}</td>
-          <td class="fw-semibold">{{ p.full_name }}</td>
-          <td class="text-nowrap">{{ p.date_of_birth }}<br><small class="text-muted">{{ p.age }} yrs</small></td>
-          <td>{{ p.email }}</td>
-          <td class="text-end">{{ '%g'|format(p.glucose) }}</td>
-          <td class="text-end">{{ '%g'|format(p.haemoglobin) }}</td>
-          <td class="text-end">{{ '%g'|format(p.cholesterol) }}</td>
+        <tr data-id="{{ p.id }}" data-name="{{ p.full_name|lower }}" data-search="{{ (p.full_name ~ ' ' ~ p.email)|lower }}"
+            data-dob="{{ p.date_of_birth[6:] ~ p.date_of_birth[3:5] ~ p.date_of_birth[:2] }}"
+            data-glucose="{{ p.glucose }}" data-haemoglobin="{{ p.haemoglobin }}" data-cholesterol="{{ p.cholesterol }}"
+            data-risk-level="{{ p.risk_level }}" data-risk="{{ {'Low': 1, 'Moderate': 2, 'High': 3}.get(p.risk_level, 0) }}">
+          <td class="text-body-secondary">{{ p.id }}</td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              {{ ui.avatar(p.full_name) }}
+              <div class="min-w-0">
+                <div class="fw-semibold text-truncate">{{ p.full_name }}</div>
+                <div class="small text-body-secondary text-truncate">{{ p.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td class="text-nowrap">{{ p.date_of_birth }}<div class="small text-body-secondary">{{ p.age }} yrs</div></td>
+          <td class="text-end">{{ ui.lab_chip('glucose', p.glucose) }}</td>
+          <td class="text-end">{{ ui.lab_chip('haemoglobin', p.haemoglobin) }}</td>
+          <td class="text-end">{{ ui.lab_chip('cholesterol', p.cholesterol) }}</td>
           <td class="remarks-col">
-            {% set badge = {'Low': 'success', 'Moderate': 'warning', 'High': 'danger'}[p.risk_level] | default('secondary') %}
-            <span class="badge text-bg-{{ badge }} mb-1">{{ p.risk_level or 'Pending' }} risk</span>
-            <div class="small">{{ p.remarks }}</div>
-            <div class="text-muted remarks-source"><i class="bi bi-cpu"></i> {{ p.remarks_source }}</div>
+            {{ ui.risk_badge(p.risk_level) }}
+            <div class="remarks-text">{{ p.remarks }}</div>
           </td>
           <td class="text-end text-nowrap">
-            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('views.edit', patient_id=p.id) }}" title="Edit"><i class="bi bi-pencil"></i></a>
-            <form class="d-inline" method="post" action="{{ url_for('views.regenerate', patient_id=p.id) }}">
-              <button class="btn btn-sm btn-outline-secondary" title="Regenerate AI remarks"><i class="bi bi-arrow-repeat"></i></button>
-            </form>
-            <button class="btn btn-sm btn-outline-danger" title="Delete"
-                    data-bs-toggle="modal" data-bs-target="#deleteModal"
-                    data-name="{{ p.full_name }}" data-id="{{ p.id }}"
-                    data-action="{{ url_for('views.delete', patient_id=p.id) }}">
-              <i class="bi bi-trash"></i>
-            </button>
+            <button class="btn btn-icon btn-sm" title="View details" data-detail="{{ p.id }}"><i class="bi bi-eye"></i></button>
+            <a class="btn btn-icon btn-sm" href="{{ url_for('views.edit', patient_id=p.id) }}" title="Edit"><i class="bi bi-pencil"></i></a>
+            <div class="dropdown d-inline-block">
+              <button class="btn btn-icon btn-sm" data-bs-toggle="dropdown" aria-expanded="false" title="More actions"><i class="bi bi-three-dots-vertical"></i></button>
+              <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                <li>
+                  <form method="post" action="{{ url_for('views.regenerate', patient_id=p.id) }}">
+                    <button class="dropdown-item"><i class="bi bi-arrow-repeat"></i> Regenerate AI remarks</button>
+                  </form>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                  <button class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#deleteModal"
+                          data-name="{{ p.full_name }}" data-id="{{ p.id }}"
+                          data-action="{{ url_for('views.delete', patient_id=p.id) }}">
+                    <i class="bi bi-trash"></i> Delete record
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <template id="detail-{{ p.id }}">
+              <div class="detail-header d-flex align-items-center gap-3">
+                {{ ui.avatar(p.full_name) }}
+                <div class="flex-grow-1">
+                  <h3 class="h5 mb-0">{{ p.full_name }}</h3>
+                  <div class="small text-body-secondary">Record #{{ p.id }}</div>
+                </div>
+                {{ ui.risk_badge(p.risk_level) }}
+              </div>
+              <dl class="detail-list">
+                <dt>Date of birth</dt><dd>{{ p.date_of_birth }} ({{ p.age }} yrs)</dd>
+                <dt>Email</dt><dd>{{ p.email }}</dd>
+              </dl>
+              <h4 class="detail-heading">Blood test results</h4>
+              {% for field in LAB_FIELDS %}
+                <div class="detail-lab">
+                  <div>
+                    <div class="fw-semibold">{{ NORMAL_RANGES[field][0] }}</div>
+                    <div class="small text-body-secondary">Normal {{ range_text(field) }}</div>
+                  </div>
+                  <div class="text-end">
+                    {{ ui.lab_chip(field, p[field]) }}
+                    <div class="small text-body-secondary text-capitalize">{{ lab_status(field, p[field]) }}</div>
+                  </div>
+                </div>
+              {% endfor %}
+              <h4 class="detail-heading">AI remarks</h4>
+              <div class="ai-remarks-box">
+                {{ ui.risk_badge(p.risk_level) }}
+                <p class="mb-2 mt-2">{{ p.remarks }}</p>
+                <div class="small text-body-secondary"><i class="bi bi-cpu"></i> {{ p.remarks_source }}</div>
+              </div>
+              <div class="small text-body-secondary mt-3">Last updated {{ p.updated_at }} UTC</div>
+              <div class="d-flex gap-2 mt-4">
+                <a class="btn btn-primary" href="{{ url_for('views.edit', patient_id=p.id) }}"><i class="bi bi-pencil"></i> Edit</a>
+                <form method="post" action="{{ url_for('views.regenerate', patient_id=p.id) }}">
+                  <button class="btn btn-outline-secondary"><i class="bi bi-arrow-repeat"></i> Regenerate remarks</button>
+                </form>
+              </div>
+            </template>
           </td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
-</div>
-{% else %}
-<div class="card shadow-sm">
-  <div class="card-body text-center py-5 text-muted">
-    {% if search %}
-      No records match "{{ search }}".
-    {% else %}
-      <i class="bi bi-clipboard2-pulse fs-1 d-block mb-2"></i>
-      No patient records yet. <a href="{{ url_for('views.create') }}">Add the first patient</a>.
-    {% endif %}
+  <div class="empty-state d-none" id="noMatches">
+    <i class="bi bi-search"></i>
+    <p class="mb-0">No records match your filters.</p>
   </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-clipboard2-pulse"></i>
+    <p>No patient records yet.</p>
+    <a class="btn btn-accent" href="{{ url_for('views.create') }}"><i class="bi bi-plus-lg"></i> Add the first patient</a>
+  </div>
+  {% endif %}
 </div>
-{% endif %}
 
+{# ---------- Detail panel ---------- #}
+<div class="offcanvas offcanvas-end" tabindex="-1" id="detailPanel" aria-labelledby="detailPanelLabel">
+  <div class="offcanvas-header">
+    <h2 class="offcanvas-title h6 text-uppercase text-body-secondary" id="detailPanelLabel">Patient details</h2>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+  </div>
+  <div class="offcanvas-body" id="detailBody"></div>
+</div>
+
+{# ---------- Delete confirmation ---------- #}
 <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <form class="modal-content" method="post" id="deleteForm">
-      <div class="modal-header">
-        <h2 class="modal-title fs-5" id="deleteModalLabel">Delete record</h2>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      <div class="modal-body text-center p-4">
+        <div class="delete-icon mb-3"><i class="bi bi-trash3"></i></div>
+        <h2 class="h5" id="deleteModalLabel">Delete this record?</h2>
+        <p class="text-body-secondary mb-0">Record <strong id="deleteTarget"></strong> will be permanently removed. This cannot be undone.</p>
       </div>
-      <div class="modal-body">
-        Delete record <strong id="deleteTarget"></strong>? This cannot be undone.
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="submit" class="btn btn-danger">Delete</button>
+      <div class="modal-footer border-0 justify-content-center pt-0 pb-4">
+        <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-danger px-4">Delete</button>
       </div>
     </form>
   </div>
@@ -97,11 +259,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
-  document.getElementById("deleteModal").addEventListener("show.bs.modal", (event) => {
-    const button = event.relatedTarget;
-    document.getElementById("deleteForm").action = button.dataset.action;
-    document.getElementById("deleteTarget").textContent = `#${button.dataset.id} (${button.dataset.name})`;
-  });
-</script>
+<script src="{{ url_for('static', filename='records.js') }}"></script>
 {% endblock %}

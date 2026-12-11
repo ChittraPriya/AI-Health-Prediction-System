@@ -1,24 +1,54 @@
 """Server-rendered web UI (Bootstrap + Jinja templates)."""
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import (Blueprint, abort, current_app, flash, redirect, render_template,
+                   request, url_for)
 
 from . import repository, services
+from .ai_service import RISK_LEVELS
+from .reference_ranges import NORMAL_RANGES, lab_status, range_text
 from .services import PatientNotFoundError, PatientValidationError
 
 views_bp = Blueprint("views", __name__)
 
 FORM_FIELDS = ("full_name", "date_of_birth", "email", "glucose", "haemoglobin", "cholesterol")
+LAB_FIELDS = tuple(NORMAL_RANGES)
+
+
+@views_bp.app_context_processor
+def inject_lab_helpers():
+    return {"lab_status": lab_status, "range_text": range_text,
+            "NORMAL_RANGES": NORMAL_RANGES, "LAB_FIELDS": LAB_FIELDS,
+            "ai_enabled": bool(current_app.config.get("GEMINI_API_KEY"))}
 
 
 def _form_data() -> dict:
     return {field: request.form.get(field, "") for field in FORM_FIELDS}
 
 
+def _dashboard_stats(patients: list[dict]) -> dict:
+    total = len(patients)
+    counts = {level: 0 for level in RISK_LEVELS}
+    for patient in patients:
+        if patient["risk_level"] in counts:
+            counts[patient["risk_level"]] += 1
+
+    abnormal = {
+        field: sum(lab_status(field, p[field]) != "normal" for p in patients)
+        for field in LAB_FIELDS
+    }
+    return {
+        "total": total,
+        "counts": counts,
+        "shares": {level: round(100 * n / total) if total else 0 for level, n in counts.items()},
+        "abnormal": abnormal,
+        "ai_generated": sum((p["remarks_source"] or "").startswith("Gemini") for p in patients),
+    }
+
+
 @views_bp.get("/")
 def index():
-    search = request.args.get("q", "").strip()
-    patients = [services.to_display_dict(row) for row in repository.list_patients(search)]
-    return render_template("index.html", patients=patients, search=search)
+    patients = [services.to_display_dict(row) for row in repository.list_patients()]
+    return render_template("index.html", patients=patients, stats=_dashboard_stats(patients))
 
 
 @views_bp.route("/patients/new", methods=["GET", "POST"])
@@ -53,7 +83,8 @@ def edit(patient_id: int):
         else:
             flash(f"Record #{patient_id} was updated.", "success")
             return redirect(url_for("views.index"))
-    return render_template("form.html", form=form, errors=errors, patient_id=patient_id)
+    return render_template("form.html", form=form, errors=errors,
+                           patient_id=patient_id, existing=existing)
 
 
 @views_bp.post("/patients/<int:patient_id>/delete")

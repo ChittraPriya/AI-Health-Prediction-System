@@ -1,80 +1,134 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
 {% set editing = patient_id is not none %}
-{% block title %}{{ 'Edit Patient' if editing else 'Add Patient' }}{% endblock %}
+{% block title %}{{ 'Edit Patient' if editing else 'New Patient' }}{% endblock %}
 
-{% macro field(name, label, placeholder='', unit=None, help=None) %}
+{% macro field(name, label, icon, placeholder='', unit=None, help=None) %}
   <div class="mb-3">
     <label for="{{ name }}" class="form-label">{{ label }}</label>
     <div class="input-group has-validation">
+      <span class="input-group-text"><i class="bi {{ icon }}"></i></span>
       <input type="text" class="form-control {{ 'is-invalid' if errors.get(name) }}"
              id="{{ name }}" name="{{ name }}" value="{{ form.get(name, '') }}"
-             placeholder="{{ placeholder }}" {{ 'inputmode=decimal' if unit }}>
-      {% if unit %}<span class="input-group-text">{{ unit }}</span>{% endif %}
-      {% if errors.get(name) %}<div class="invalid-feedback">{{ errors[name] }}</div>{% endif %}
+             placeholder="{{ placeholder }}" autocomplete="off"
+             {% if unit %}inputmode="decimal" data-lab="{{ name }}"{% endif %}
+             {% if errors.get(name) %}aria-describedby="{{ name }}-error"{% endif %}>
+      {% if unit %}<span class="input-group-text unit">{{ unit }}</span>{% endif %}
+      {% if errors.get(name) %}
+        <div class="invalid-feedback" id="{{ name }}-error"><i class="bi bi-x-circle"></i> {{ errors[name] }}</div>
+      {% endif %}
     </div>
-    {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+    <div class="form-text live-hint" data-hint-for="{{ name }}">{{ help or '' }}</div>
   </div>
 {% endmacro %}
 
 {% block content %}
-<div class="row justify-content-center">
+<a href="{{ url_for('views.index') }}" class="back-link"><i class="bi bi-arrow-left"></i> Back to dashboard</a>
+
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mt-2 mb-4">
+  <div>
+    <p class="eyebrow mb-1">{{ 'Record #%d'|format(patient_id) if editing else 'New record' }}</p>
+    <h1 class="h3 fw-bold mb-0">{{ 'Edit patient' if editing else 'Add patient' }}</h1>
+  </div>
+  {% if editing %}{{ ui.risk_badge(existing.risk_level) }}{% endif %}
+</div>
+
+{% if errors %}
+  <div class="alert alert-danger error-summary d-flex gap-3" role="alert">
+    <i class="bi bi-exclamation-octagon-fill fs-4"></i>
+    <div>
+      <strong>The record was not saved. Please fix {{ errors|length }} problem{{ 's' if errors|length != 1 }}:</strong>
+      <ul class="mb-0 mt-1">
+        {% for message in errors.values() %}<li>{{ message }}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endif %}
+
+<div class="row g-4">
   <div class="col-lg-7">
-    <a href="{{ url_for('views.index') }}" class="text-decoration-none small"><i class="bi bi-arrow-left"></i> Back to records</a>
-    <div class="card shadow-sm mt-2">
+    {# novalidate: all validation runs on the server, so it is enforced for the API too #}
+    <form method="post" novalidate id="patientForm" class="card">
       <div class="card-body p-4">
-        <h1 class="h4 mb-4">{{ 'Edit record #%d'|format(patient_id) if editing else 'Add patient' }}</h1>
+        <h2 class="form-section"><span class="step">1</span> Personal details</h2>
+        {{ field('full_name', 'Full name', 'bi-person', 'e.g. Prem Kumar') }}
+        <div class="row">
+          <div class="col-md-5">{{ field('date_of_birth', 'Date of birth', 'bi-calendar3', 'dd/mm/yyyy', help='Format dd/mm/yyyy') }}</div>
+          <div class="col-md-7">{{ field('email', 'Email address', 'bi-envelope', 'name@example.com') }}</div>
+        </div>
 
-        {% if errors %}
-          <div class="alert alert-danger">
-            <strong>The record was not saved.</strong>
-            <ul class="mb-0">
-              {% for message in errors.values() %}<li>{{ message }}</li>{% endfor %}
-            </ul>
+        <h2 class="form-section mt-2"><span class="step">2</span> Blood test results</h2>
+        <div class="row">
+          {% for lab, icon in [('glucose', 'bi-droplet'), ('haemoglobin', 'bi-droplet-half'), ('cholesterol', 'bi-heart')] %}
+            <div class="col-md-4">
+              {{ field(lab, NORMAL_RANGES[lab][0], icon, '', NORMAL_RANGES[lab][1], 'Normal ' ~ range_text(lab)) }}
+            </div>
+          {% endfor %}
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
+          <button type="submit" class="btn {{ 'btn-primary' if editing else 'btn-accent' }} px-4" id="submitBtn">
+            <i class="bi {{ 'bi-check-lg' if editing else 'bi-stars' }}"></i>
+            {{ 'Save changes' if editing else 'Save & analyse with AI' }}
+          </button>
+          <a href="{{ url_for('views.index') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-body">
+        <h2 class="card-title-sm"><i class="bi bi-activity"></i> Live lab check</h2>
+        <p class="small text-body-secondary">Compares each value with the adult reference range as you type.</p>
+        {% for lab in LAB_FIELDS %}
+          <div class="preview-row" data-preview="{{ lab }}">
+            <div>
+              <div class="fw-semibold">{{ NORMAL_RANGES[lab][0] }}</div>
+              <div class="small text-body-secondary">Normal {{ range_text(lab) }}</div>
+            </div>
+            <span class="preview-status status-empty">No value</span>
           </div>
-        {% endif %}
-
-        {# novalidate: all validation runs on the server, so it is enforced for the API too #}
-        <form method="post" novalidate id="patientForm">
-          {{ field('full_name', 'Full Name') }}
-          <div class="row">
-            <div class="col-md-5">{{ field('date_of_birth', 'Date of Birth', 'dd/mm/yyyy') }}</div>
-            <div class="col-md-7">{{ field('email', 'Email Address', 'name@example.com') }}</div>
-          </div>
-
-          <h2 class="h6 text-muted text-uppercase mt-2 mb-3">Blood test results</h2>
-          <div class="row">
-            <div class="col-md-4">{{ field('glucose', 'Glucose', '', 'mg/dL') }}</div>
-            <div class="col-md-4">{{ field('haemoglobin', 'Haemoglobin', '', 'g/dL') }}</div>
-            <div class="col-md-4">{{ field('cholesterol', 'Cholesterol', '', 'mg/dL') }}</div>
-          </div>
-
-          {% if editing %}
-            <p class="form-text">AI remarks are regenerated automatically when the date of birth or a blood test value changes.</p>
-          {% else %}
-            <p class="form-text">Remarks are generated by the AI after the data passes validation.</p>
-          {% endif %}
-
-          <div class="d-flex gap-2 mt-4">
-            <button type="submit" class="btn btn-primary" id="submitBtn">
-              <span class="spinner-border spinner-border-sm d-none" aria-hidden="true"></span>
-              {{ 'Save changes' if editing else 'Save & get AI remarks' }}
-            </button>
-            <a href="{{ url_for('views.index') }}" class="btn btn-outline-secondary">Cancel</a>
-          </div>
-        </form>
+        {% endfor %}
       </div>
     </div>
+
+    {% if editing %}
+      <div class="card ai-remarks-box">
+        <div class="card-body">
+          <h2 class="card-title-sm"><i class="bi bi-stars"></i> Current AI remarks</h2>
+          <p class="mb-2">{{ existing.remarks }}</p>
+          <div class="small text-body-secondary"><i class="bi bi-cpu"></i> {{ existing.remarks_source }}</div>
+          <hr>
+          <p class="small text-body-secondary mb-0">Remarks are regenerated automatically if you change the date of birth or a blood test value.</p>
+        </div>
+      </div>
+    {% else %}
+      <div class="card tint-section">
+        <div class="card-body">
+          <h2 class="card-title-sm"><i class="bi bi-stars"></i> How the AI analysis works</h2>
+          <ol class="how-list">
+            <li>Every field is validated on the server.</li>
+            <li>Age and the three blood test values are sent to Google Gemini. Name and email are not sent.</li>
+            <li>Gemini returns a risk level and remarks, which are saved with the record.</li>
+          </ol>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="ai-overlay d-none" id="aiOverlay" role="status" aria-live="polite">
+  <div class="ai-overlay-card">
+    <div class="spinner-border text-primary mb-3" aria-hidden="true"></div>
+    <div class="fw-semibold">Validating and analysing…</div>
+    <div class="small text-body-secondary">Waiting for the AI prediction</div>
   </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
-<script>
-  // Show a spinner while the server validates and waits for the AI response.
-  document.getElementById("patientForm").addEventListener("submit", () => {
-    const button = document.getElementById("submitBtn");
-    button.disabled = true;
-    button.querySelector(".spinner-border").classList.remove("d-none");
-  });
-</script>
+<script>window.NORMAL_RANGES = {{ NORMAL_RANGES|tojson }};</script>
+<script src="{{ url_for('static', filename='form.js') }}"></script>
 {% endblock %}

@@ -1,0 +1,27 @@
+{# Shared template macros. #}
+
+{% set RISK_STYLE = {
+  'Low': ('low', 'bi-shield-check'),
+  'Moderate': ('moderate', 'bi-exclamation-triangle'),
+  'High': ('high', 'bi-exclamation-octagon'),
+} %}
+
+{% macro risk_badge(level) %}
+  {% set style = RISK_STYLE.get(level, ('pending', 'bi-hourglass')) %}
+  <span class="risk-badge risk-{{ style[0] }}"><i class="bi {{ style[1] }}"></i> {{ level or 'Pending' }}</span>
+{% endmacro %}
+
+{# A lab value with an arrow + word for low/high, so status is never colour alone. #}
+{% macro lab_chip(field, value) %}
+  {% set status = lab_status(field, value) %}
+  <span class="lab-chip lab-{{ status }}" title="{{ NORMAL_RANGES[field][0] }} normal range: {{ range_text(field) }}">
+    {{ '%g'|format(value) }}
+    {% if status == 'high' %}<i class="bi bi-arrow-up-short" aria-label="high"></i>
+    {% elif status == 'low' %}<i class="bi bi-arrow-down-short" aria-label="low"></i>{% endif %}
+  </span>
+{% endmacro %}
+
+{% macro avatar(name) %}
+  {% set parts = name.split() %}
+  <span class="avatar" aria-hidden="true">{{ parts[0][0] }}{{ parts[-1][0] if parts|length > 1 }}</span>
+{% endmacro %}
